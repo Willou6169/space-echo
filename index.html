@@ -234,7 +234,7 @@ buildVU($('#vuIn'),'IN');buildVU($('#vuOut'),'OUT');
 function tanhCurve(k){const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
 function noiseBuf(c){const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 function springIR(c){
-  const sr=c.sampleRate,len=Math.floor(sr*2.4),b=c.createBuffer(2,len,sr);
+  const sr=c.sampleRate,len=Math.floor(sr*1.8),b=c.createBuffer(2,len,sr);
   for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);const T=.029+ch*.0027;let lp=0,hp=0,prev=0;
     for(let i=0;i<len;i++){const t=i/sr;if(t<.006){d[i]=0;continue}
       const lt=t%T,ph=2*Math.PI*(2600*lt-1900*lt*lt/(2*T));
@@ -243,7 +243,7 @@ function springIR(c){
       d[i]=hp*Math.exp(-t/.52)}}
   return b;
 }
-const P=(p,v,tc=.03)=>{p.cancelScheduledValues(S.ctx.currentTime);p.setTargetAtTime(v,S.ctx.currentTime,tc)};
+const P=(p,v,tc=.04)=>{const t=S.ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);p.setTargetAtTime(v,t,tc)};
 
 /* ---------- Units ---------- */
 function makeUnit(type,p){const base=JSON.parse(JSON.stringify(DEF[type]));return{id:++uid,type,p:Object.assign(base,JSON.parse(JSON.stringify(p||{})))}}
@@ -298,7 +298,7 @@ function applyUnit(u,init){
   if(u.type==='201'){const m=MODES[p.mode];heads=m.slice(0,3);revOn=!!m[3]}else heads=p.heads;
   P(n.pre.gain,p.input*1.7);
   const dk=.5+p.age*1.8;P(n.dIn.gain,dk);P(n.dOut.gain,.85*Math.tanh(1.2)/(1.2*dk));
-  n.d.forEach((d,i)=>{d.delayTime.cancelScheduledValues(t);d.delayTime.setTargetAtTime(h1*RATIOS[i],t,init?0:.32)});
+  n.d.forEach((d,i)=>{if(init)d.delayTime.value=h1*RATIOS[i];else P(d.delayTime,h1*RATIOS[i],.32)});
   n.hg.forEach((g,i)=>P(g.gain,heads[i]?1:0,.02));
   const wa=.00006+p.wow*.0026;n.mg.forEach((g,i)=>P(g.gain,wa*RATIOS[i]*(h1/.12)**.5));
   let fb=p.intensity*1.12;if(u.type==='501'&&p.sos)fb=.985;
@@ -372,7 +372,7 @@ function setChannels(){
 
 async function power(){
   if(S.ctx){if(S.ctx.state==='running'){await S.ctx.suspend();S.on=false}else{await S.ctx.resume();S.on=true}uiPower();return}
-  const c=S.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  const c=S.ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'});
   const G=(v=1)=>{const g=c.createGain();g.gain.value=v;return g};
   S.noise=noiseBuf(c);S.ir=springIR(c);
   S.inG=G();S.inBus=G();S.dry=G();S.mix=G();S.wet=G();S.sum=G();S.outG=G();S.test=false;S.testBus=G(.8);S.testBus.connect(S.inG);
