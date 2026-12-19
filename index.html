@@ -385,7 +385,7 @@ async function power(){
   S.units.forEach(buildUnit);rebuild();applyMaster();
   S.on=true;uiPower();
   $('#sr').textContent=c.sampleRate+' Hz';
-  await openInput();await listDevices();
+  if(S.micOn)await openInput();await listDevices();
   if(S.outDev)setSink(S.outDev);
   requestAnimationFrame(meters);
 }
@@ -449,8 +449,10 @@ MK.forEach(k=>$('#mKnobs').append(k));
 const bSer=lampBtn('SÉRIE',()=>S.routing==='series',()=>{S.routing='series';bPar.redraw();rebuild();save()});
 const bPar=lampBtn('PARALLÈLE',()=>S.routing==='parallel',()=>{S.routing='parallel';bSer.redraw();rebuild();save()});
 const bTest=lampBtn('TEST',()=>S.test,v=>{S.test=v});
+S.micOn=true;
+const bMic=lampBtn('ENTRÉE',()=>S.micOn,async v=>{S.micOn=v;if(!S.ctx)return;if(v)await openInput();else{if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null;try{S.mic.disconnect()}catch(e){}}$('#st').textContent='entrée coupée (micro libéré)'}});
 const bPanic=document.createElement('button');bPanic.className='lb panic';bPanic.innerHTML='<span class="lamp"></span><span>PANIQUE</span>';bPanic.onclick=panic;
-$('#mBtns').append(bSer,bPar,bTest,bPanic);
+$('#mBtns').append(bSer,bPar,bTest,bMic,bPanic);
 function redrawConsole(){MK.forEach(k=>k.redraw());bSer.redraw();bPar.redraw();$('#chSel').value=S.ch}
 $('#pwr').onclick=power;
 $('#inDev').onchange=async e=>{S.inDev=e.target.value;save();if(S.ctx)await openInput()};
