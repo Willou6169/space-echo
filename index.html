@@ -404,7 +404,8 @@ async function listDevices(){
   try{const ds=await navigator.mediaDevices.enumerateDevices();
     const fill=(sel,kind,cur,first)=>{sel.innerHTML=`<option value="">${first}</option>`+ds.filter(d=>d.kind===kind).map((d,i)=>`<option value="${d.deviceId}">${(d.label||kind+' '+(i+1)).replace(/</g,'&lt;')}</option>`).join('');sel.value=cur};
     fill($('#inDev'),'audioinput',S.inDev,'Par défaut');
-    if(S.ctx&&S.ctx.setSinkId)fill($('#outDev'),'audiooutput',S.outDev,'Système');
+    const outs=ds.filter(d=>d.kind==='audiooutput'&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications');
+    if(S.ctx&&S.ctx.setSinkId&&outs.length)fill($('#outDev'),'audiooutput',S.outDev,'Système');
     else $('#outDev').innerHTML='<option value="">Système (Android : USB automatique)</option>';
   }catch(e){}
 }
